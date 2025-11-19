@@ -8,105 +8,109 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import cl.tuorg.tuapp.R
 import cl.tuorg.tuapp.nav.Route
+import cl.tuorg.tuapp.screens.login.AuthState
+import cl.tuorg.tuapp.screens.login.AuthViewModel
 import cl.tuorg.tuapp.ui.theme.AppIotComposeTheme
 
 @Composable
-fun LoginContent(
-    user: String,
-    pass: String,
-    onUserChange: (String) -> Unit,
-    onPassChange: (String) -> Unit,
-    onLoginClick: () -> Unit,
-    onRegisterClick: () -> Unit
+fun LoginContent(email: String, pass: String, authState: AuthState, onEmailChange: (String) ->
+Unit,
+                 onPassChange: (String) -> Unit,
+                 onLoginClick: () -> Unit,
+                 onRegisterClick: () -> Unit
 ) {
+    val isLoading = authState is AuthState.Checking
+    val errorMessage = (authState as? AuthState.Error)?.message
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,   // CENTRAR TODO
         verticalArrangement = Arrangement.Center
     ) {
-
-        // 🔥 LOGO AGREGADO ARRIBA DEL TEXTO
         Image(
-            painter = painterResource(id = R.drawable.logo),
-            contentDescription = "Logo app",
+            painter = painterResource(id = R.drawable.logo), // nombre del archivo
+            contentDescription = "Logo de la app",
             modifier = Modifier
                 .size(120.dp)
-                .padding(bottom = 16.dp)
+                .padding(bottom = 12.dp)
+                .align(Alignment.CenterHorizontally)
         )
-
-        Text(
-            text = "Bienvenido",
-            fontSize = 26.sp,
-            fontWeight = FontWeight.Bold
+        Text("Bienvenido",
+            fontSize = 23.sp,
+            modifier = Modifier.align(Alignment.CenterHorizontally)
         )
-
+        Spacer(Modifier.height(20.dp))
         Spacer(Modifier.height(12.dp))
-
-        OutlinedTextField(
-            value = user,
-            onValueChange = onUserChange,
-            label = { Text("Usuario") },
-            modifier = Modifier.fillMaxWidth()
+        OutlinedTextField( email,
+            onEmailChange,
+            label = { Text("Email") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
         )
-
         Spacer(Modifier.height(8.dp))
-
-        OutlinedTextField(
-            value = pass,
-            onValueChange = onPassChange,
-            label = { Text("Contraseña") },
-            modifier = Modifier.fillMaxWidth()
+        OutlinedTextField(pass,
+            onPassChange,
+            label = { Text("Contraseña") }, singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+            visualTransformation = PasswordVisualTransformation()
         )
-
         Spacer(Modifier.height(16.dp))
-
         Button(
             onClick = onLoginClick,
+            enabled = !isLoading,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Ingresar")
+            Text(if (isLoading) "Ingresando..." else "Ingresar")
         }
-
-        TextButton(
-            onClick = onRegisterClick
-        ) {
+        if (errorMessage != null) {
+            Spacer(Modifier.height(8.dp))
+            Text(errorMessage, color = MaterialTheme.colorScheme.error)
+        }
+        TextButton(onClick = onRegisterClick, modifier = Modifier.align(Alignment.End)) {
             Text("¿No tienes cuenta? Regístrate")
         }
     }
 }
-
 @Composable
-fun LoginScreen(nav: NavController) {
-    var user by remember { mutableStateOf("") }
+fun LoginScreen(nav: NavController, vm: AuthViewModel = viewModel()) {
+    var email by remember { mutableStateOf("") }
     var pass by remember { mutableStateOf("") }
-
+    val authState by vm.authState.collectAsState()
+    // Si AuthState cambió a Authenticated → navega
+    LaunchedEffect(authState) {
+        if (authState is AuthState.Authenticated) {
+            nav.navigate(Route.Home.path) {
+                popUpTo(Route.Login.path) { inclusive = true }
+            }
+        }
+    }
     LoginContent(
-        user = user,
-        pass = pass,
-        onUserChange = { user = it },
+        email, pass,
+        authState = authState,
+        onEmailChange = { email = it },
         onPassChange = { pass = it },
-        onLoginClick = { nav.navigate(Route.Home.path) },
+        onLoginClick = { vm.login(email.trim(), pass) },
         onRegisterClick = { nav.navigate(Route.Register.path) }
     )
 }
-
 @Preview(showBackground = true)
 @Composable
-fun LoginPreview() {
+fun LoginContentPreview() {
     AppIotComposeTheme {
         LoginContent(
-            user = "demo@correo.cl",
-            pass = "1234",
-            onUserChange = {},
+            email = "javier@demo.cl",
+            pass = "123456",
+            authState = AuthState.Unauthenticated,
+            onEmailChange = {},
             onPassChange = {},
             onLoginClick = {},
             onRegisterClick = {}

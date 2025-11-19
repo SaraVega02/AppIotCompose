@@ -14,17 +14,9 @@ class MainActivity : ComponentActivity() {
     private var keepSplash = true // condición para mantener el splash visible
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // 1) Instala el Splash antes de super.onCreate
-        val splash = installSplashScreen()
-        splash.setKeepOnScreenCondition { keepSplash }
-        super.onCreate(savedInstanceState)
+        installSplashScreen()
 
-        // 2) Simula inicialización breve (ejemplo: esperar 1.2 segundos)
-        lifecycleScope.launch {
-            // Aquí puedes leer token, preferencias, etc.
-            delay(1200L)
-            keepSplash = false
-        }
+        super.onCreate(savedInstanceState)
 
         // 3) Tu contenido Compose normal
         setContent {
